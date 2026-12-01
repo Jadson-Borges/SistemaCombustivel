@@ -42,12 +42,38 @@ namespace SistemaCombustivel.Domain.Entities
             KmOficial = kmInicial;
         }
 
+        // Atualiza só os dados cadastrais. O KM inicial NÃO muda por aqui.
+        public void AtualizarDados(string descricao, string marca, string modelo, string placa)
+        {
+            if (string.IsNullOrWhiteSpace(descricao))
+                throw new ArgumentException("Informe a identificação do veículo.", nameof(descricao));
+            if (string.IsNullOrWhiteSpace(marca))
+                throw new ArgumentException("Informe a marca do veículo.", nameof(marca));
+            if (string.IsNullOrWhiteSpace(modelo))
+                throw new ArgumentException("Informe o modelo do veículo.", nameof(modelo));
+            if (!PlacaEhValida(placa))
+                throw new ArgumentException("Placa inválida. Use o formato ABC1234 ou ABC1D23.", nameof(placa));
+
+            Descricao = descricao.Trim();
+            Marca = marca.Trim();
+            Modelo = modelo.Trim();
+            Placa = NormalizarPlaca(placa);
+        }
+
         // Deixa só letras e números, em maiúsculas: "abc-1d23" vira "ABC1D23".
         public static string NormalizarPlaca(string? placa) =>
             new string((placa ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
 
         public static bool PlacaEhValida(string? placa) =>
             FormatoPlaca.IsMatch(NormalizarPlaca(placa));
+
+        // Exige os vínculos carregados com o Usuario (Include/ThenInclude no repositório).
+        public bool UsuarioEstaVinculado(int usuarioId) =>
+            _usuarios.Any(uv => uv.Usuario.Id == usuarioId);
+
+        // Todos podem USAR o veículo; só vinculados e administradores GERENCIAM o cadastro dele.
+        public bool PodeSerGerenciadoPor(int usuarioId, bool ehAdministrador) =>
+            ehAdministrador || UsuarioEstaVinculado(usuarioId);
 
         public void AdicionarUsuario(Usuario usuario)
         {

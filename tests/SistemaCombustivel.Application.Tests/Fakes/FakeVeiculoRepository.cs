@@ -29,4 +29,13 @@ public class FakeVeiculoRepository : IVeiculoRepository
         Salvamentos++;
         return Task.CompletedTask;
     }
+    public Task<Veiculo?> ObterPorIdComUsuariosAsync(int id, CancellationToken c) =>
+        Task.FromResult(
+            Veiculos.FirstOrDefault(v => v.Id == id));
+
+    public Task<bool> ExistePlacaEmOutroVeiculoAsync(string placaNormalizada,int veiculoId, CancellationToken c) =>
+        Task.FromResult(
+            Veiculos.Any(v =>
+                v.Placa == placaNormalizada &&
+                v.Id != veiculoId));
 }

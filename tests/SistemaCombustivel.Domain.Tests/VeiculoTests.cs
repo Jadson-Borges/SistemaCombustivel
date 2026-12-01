@@ -36,4 +36,25 @@ public class VeiculoTests
     [Fact]
     public void Construtor_PlacaInvalida_LancaExcecao() =>
         Assert.Throws<ArgumentException>(() => new Veiculo("Carro", "Fiat", "Uno", "123", 0m));
+
+    [Fact]
+    public void AtualizarDados_NormalizaPlacaEMantemKmInicial()
+
+    {
+        var veiculo = new Veiculo("Carro", "Fiat", "Uno", "AAA1111", 1500m);
+
+        veiculo.AtualizarDados("Carro novo", "VW", "Gol", "bbb-2c22");
+
+        Assert.Equal("BBB2C22", veiculo.Placa);
+        Assert.Equal("Carro novo", veiculo.Descricao);
+        Assert.Equal(1500m, veiculo.KmInicial);
+    }
+
+    [Fact]
+    public void AtualizarDados_PlacaInvalida_LancaExcecao()
+    {
+        var veiculo = new Veiculo("Carro", "Fiat", "Uno", "AAA1111", 0m);
+
+        Assert.Throws<ArgumentException>(() => veiculo.AtualizarDados("Carro", "Fiat", "Uno", "123"));
+    }
 }
