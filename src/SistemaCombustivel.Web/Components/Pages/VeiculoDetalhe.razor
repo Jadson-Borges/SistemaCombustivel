@@ -1,0 +1,217 @@
+﻿@page "/veiculos/{Id:int}"
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using SistemaCombustivel.Application.Common
+@using SistemaCombustivel.Application.Veiculos.Commands.AlterarSituacaoVeiculo
+@using SistemaCombustivel.Application.Veiculos.Commands.EditarVeiculo
+@using SistemaCombustivel.Application.Veiculos.Queries.ObterVeiculo
+@attribute [Authorize]
+@inject ObterVeiculoQueryHandler ObterVeiculo
+@inject EditarVeiculoCommandHandler EditarVeiculo
+@inject AlterarSituacaoVeiculoCommandHandler AlterarSituacaoVeiculo
+@inject IAuthorizationService AuthorizationService
+
+<PageTitle>Gerenciar veículo | Rota+</PageTitle>
+
+@if (veiculo is null)
+{
+    <section class="page-heading animate-enter">
+        <div>
+            <span class="eyebrow"><span class="eyebrow-line"></span> CADASTRO</span>
+            <h1>Veículo <span>não encontrado</span>.</h1>
+            <p>O veículo não existe ou você não tem permissão para gerenciá-lo.</p>
+            <a class="btn btn-primary btn-primary-custom" href="veiculos">← Voltar aos veículos</a>
+        </div>
+    </section>
+}
+else
+{
+    <section class="page-heading animate-enter">
+        <div>
+            <span class="eyebrow"><span class="eyebrow-line"></span> CADASTRO</span>
+            <h1>Gerenciar <span>veículo</span>.</h1>
+            <p>@veiculo.Descricao · @veiculo.Marca @veiculo.Modelo · @veiculo.Placa</p>
+            <a href="veiculos">← Voltar aos veículos</a>
+        </div>
+    </section>
+
+    @if (mensagemErro is not null)
+    {
+        <div class="alert alert-danger" role="alert">@mensagemErro</div>
+    }
+    @if (mensagemSucesso is not null)
+    {
+        <div class="alert alert-success" role="status">@mensagemSucesso</div>
+    }
+
+    <div class="module-layout">
+        <section class="card module-card">
+            <h2>Dados do veículo</h2>
+
+            <EditForm Model="@formulario" OnValidSubmit="Salvar" FormName="editarVeiculo" Enhance>
+                <DataAnnotationsValidator />
+
+                <div class="form-field">
+                    <label for="descricao">Identificação</label>
+                    <InputText id="descricao" class="form-control" maxlength="150" @bind-Value="formulario!.Descricao" />
+                    <ValidationMessage For="@(() => formulario!.Descricao)" class="text-danger small" />
+                </div>
+                <div class="form-field" style="margin-top:14px">
+                    <label for="marca">Marca</label>
+                    <InputText id="marca" class="form-control" maxlength="50" @bind-Value="formulario!.Marca" />
+                    <ValidationMessage For="@(() => formulario!.Marca)" class="text-danger small" />
+                </div>
+                <div class="form-field" style="margin-top:14px">
+                    <label for="modelo">Modelo</label>
+                    <InputText id="modelo" class="form-control" maxlength="50" @bind-Value="formulario!.Modelo" />
+                    <ValidationMessage For="@(() => formulario!.Modelo)" class="text-danger small" />
+                </div>
+                <div class="form-field" style="margin-top:14px">
+                    <label for="placa">Placa</label>
+                    <InputText id="placa" class="form-control" maxlength="10" @bind-Value="formulario!.Placa" />
+                    <ValidationMessage For="@(() => formulario!.Placa)" class="text-danger small" />
+                </div>
+                <div class="form-field" style="margin-top:14px">
+                    <label for="kmInicial">KM inicial</label>
+                    <input id="kmInicial" class="form-control" value="@veiculo.KmInicial.ToString("N0", PtBr)" disabled />
+                    <small class="text-muted">O KM inicial é definido no cadastro e não pode ser alterado.</small>
+                </div>
+
+                <button class="btn btn-primary btn-primary-custom" type="submit" style="margin-top:18px">
+                    Salvar alterações <span>→</span>
+                </button>
+            </EditForm>
+        </section>
+
+        <section class="card module-card">
+            <div class="module-title-row">
+                <h2>Situação</h2>
+                <span class="status-pill">@(veiculo.Ativo ? "Ativo" : "Inativo")</span>
+            </div>
+            <p class="report-explainer">
+                Veículos inativos não aparecem para novos lançamentos de rota, mas o histórico já registrado é preservado.
+            </p>
+
+            <EditForm Model="@veiculo" OnValidSubmit="AlterarSituacao" FormName="situacaoVeiculo" Enhance>
+                @if (veiculo.Ativo)
+                {
+                    <button type="submit" class="btn btn-outline-danger">Desativar veículo</button>
+                }
+                else
+                {
+                    <button type="submit" class="btn btn-outline-success">Reativar veículo</button>
+                }
+            </EditForm>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? EstadoAutenticacao { get; set; }
+
+    [SupplyParameterFromForm(FormName = "editarVeiculo")]
+    private DadosVeiculo? formulario { get; set; }
+
+    private static readonly CultureInfo PtBr = new("pt-BR");
+
+    private Solicitante solicitante = null!;
+    private VeiculoDetalheDto? veiculo;
+    private string? mensagemErro;
+    private string? mensagemSucesso;
+
+    protected override async Task OnInitializedAsync()
+    {
+        solicitante = await ObterSolicitanteAsync();
+        await CarregarAsync();
+
+        // Se o formulário não foi enviado (ou foi o outro formulário), preenche com os dados atuais.
+        if (veiculo is not null)
+            formulario ??= DadosVeiculo.De(veiculo);
+    }
+
+    // Id e perfil vêm do cookie (servidor), nunca de um campo da tela.
+    private async Task<Solicitante> ObterSolicitanteAsync()
+    {
+        var estado = await EstadoAutenticacao!;
+        var usuarioId = int.Parse(estado.User.FindFirst(Autorizacao.ClaimUsuarioId)!.Value);
+        var ehAdministrador = (await AuthorizationService
+            .AuthorizeAsync(estado.User, Autorizacao.PoliticaAdministrador)).Succeeded;
+
+        return new Solicitante(usuarioId, ehAdministrador);
+    }
+
+    private async Task CarregarAsync()
+    {
+        var resultado = await ObterVeiculo.Handle(new ObterVeiculoQuery(Id, solicitante), CancellationToken.None);
+        veiculo = resultado.Sucesso ? resultado.Valor : null;
+    }
+
+    private async Task Salvar()
+    {
+        mensagemErro = null;
+        mensagemSucesso = null;
+
+        var resultado = await EditarVeiculo.Handle(
+            new EditarVeiculoCommand(Id, formulario!.Descricao, formulario.Marca,
+                                     formulario.Modelo, formulario.Placa, solicitante),
+            CancellationToken.None);
+
+        if (!resultado.Sucesso)
+        {
+            mensagemErro = resultado.Erro;
+            return;
+        }
+
+        mensagemSucesso = "Dados do veículo atualizados.";
+        await CarregarAsync();
+        formulario = DadosVeiculo.De(veiculo!);   // mostra a placa já normalizada
+    }
+
+    private async Task AlterarSituacao()
+    {
+        mensagemErro = null;
+        mensagemSucesso = null;
+
+        var desejaAtivar = !veiculo!.Ativo;
+        var resultado = await AlterarSituacaoVeiculo.Handle(
+            new AlterarSituacaoVeiculoCommand(Id, desejaAtivar, solicitante), CancellationToken.None);
+
+        if (resultado.Sucesso)
+            mensagemSucesso = desejaAtivar ? "Veículo reativado." : "Veículo desativado.";
+        else
+            mensagemErro = resultado.Erro;
+
+        await CarregarAsync();
+    }
+
+    public class DadosVeiculo
+    {
+        [Required(ErrorMessage = "Informe a identificação")]
+        [StringLength(150, ErrorMessage = "Máximo de 150 caracteres")]
+        public string Descricao { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a marca")]
+        [StringLength(50, ErrorMessage = "Máximo de 50 caracteres")]
+        public string Marca { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o modelo")]
+        [StringLength(50, ErrorMessage = "Máximo de 50 caracteres")]
+        public string Modelo { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a placa")]
+        [StringLength(10, ErrorMessage = "Máximo de 10 caracteres")]
+        public string Placa { get; set; } = string.Empty;
+
+        public static DadosVeiculo De(VeiculoDetalheDto v) => new()
+        {
+            Descricao = v.Descricao,
+            Marca = v.Marca,
+            Modelo = v.Modelo,
+            Placa = v.Placa
+        };
+    }
+}
