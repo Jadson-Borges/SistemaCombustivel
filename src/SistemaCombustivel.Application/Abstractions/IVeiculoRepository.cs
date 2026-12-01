@@ -9,4 +9,6 @@ public interface IVeiculoRepository
     Task<IReadOnlyList<Veiculo>> ListarTodosAsync(CancellationToken c);
     Task<IReadOnlyList<Veiculo>> ListarDoUsuarioAsync(int usuarioId, CancellationToken c);
     Task SalvarAlteracoesAsync(CancellationToken c);
+    Task<Veiculo?> ObterPorIdComUsuariosAsync(int id, CancellationToken c);
+    Task<bool> ExistePlacaEmOutroVeiculoAsync(string placaNormalizada, int veiculoId, CancellationToken c);
 }

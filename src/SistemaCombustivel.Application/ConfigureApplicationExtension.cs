@@ -9,7 +9,9 @@ using SistemaCombustivel.Application.Usuarios.Commands.ReativarUsuario;
 using SistemaCombustivel.Application.Usuarios.Queries.ListarUsuarios;
 using SistemaCombustivel.Application.Veiculos.Commands.CadastrarVeiculo;
 using SistemaCombustivel.Application.Veiculos.Queries.ListarVeiculos;
-
+using SistemaCombustivel.Application.Veiculos.Commands.AlterarSituacaoVeiculo;
+using SistemaCombustivel.Application.Veiculos.Commands.EditarVeiculo;
+using SistemaCombustivel.Application.Veiculos.Queries.ObterVeiculo;
 
 namespace SistemaCombustivel.Application
 {
@@ -29,6 +31,9 @@ namespace SistemaCombustivel.Application
                 serviceCollection.AddTransient<ReativarUsuarioCommandHandler>();
                 serviceCollection.AddTransient<CadastrarVeiculoCommandHandler>();
                 serviceCollection.AddTransient<ListarVeiculosQueryHandler>();
+                serviceCollection.AddTransient<ObterVeiculoQueryHandler>();
+                serviceCollection.AddTransient<EditarVeiculoCommandHandler>();
+                serviceCollection.AddTransient<AlterarSituacaoVeiculoCommandHandler>();
 
                 return serviceCollection;
             }

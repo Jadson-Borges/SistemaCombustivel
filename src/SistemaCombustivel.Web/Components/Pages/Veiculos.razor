@@ -83,6 +83,7 @@
                             <td>@v.KmInicial.ToString("N0", PtBr)</td>
                             <td>@v.KmOficial.ToString("N0", PtBr)</td>
                             <td><span class="status-pill">@(v.Ativo ? "Ativo" : "Inativo")</span></td>
+                            <td class="text-end"><a class="btn btn-sm table-action" href="veiculos/@v.Id">Gerenciar</a></td>
                         </tr>
                     }
                 </tbody>
@@ -120,10 +121,22 @@
     // O id e o perfil vêm do cookie (servidor), nunca de um campo da tela.
     private async Task IdentificarUsuarioLogadoAsync()
     {
-        var estado = await EstadoAutenticacao!;
-        usuarioLogadoId = int.Parse(estado.User.FindFirst(Autorizacao.ClaimUsuarioId)!.Value);
+        var estado = await (EstadoAutenticacao
+            ?? throw new InvalidOperationException(
+                "Estado de autenticação não disponível."));
+
+        var claimUsuarioId = estado.User.FindFirst(
+            Autorizacao.ClaimUsuarioId);
+
+        if (!int.TryParse(claimUsuarioId?.Value, out usuarioLogadoId))
+            throw new UnauthorizedAccessException(
+                "Não foi possível identificar o usuário autenticado.");
+
         ehAdministrador = (await AuthorizationService
-            .AuthorizeAsync(estado.User, Autorizacao.PoliticaAdministrador)).Succeeded;
+            .AuthorizeAsync(
+                estado.User,
+                Autorizacao.PoliticaAdministrador))
+            .Succeeded;
     }
 
     private async Task CarregarAsync() =>

@@ -30,5 +30,13 @@ namespace SistemaCombustivel.Infrastructure.Repositories
 
         public async Task SalvarAlteracoesAsync(CancellationToken c) =>
             await _context.SaveChangesAsync(c);
+        public async Task<Veiculo?> ObterPorIdComUsuariosAsync(int id, CancellationToken c) =>
+           await _context.Veiculos
+               .Include(v => v.Usuarios).ThenInclude(uv => uv.Usuario)
+               .FirstOrDefaultAsync(v => v.Id == id, c);
+
+        public async Task<bool> ExistePlacaEmOutroVeiculoAsync(string placaNormalizada, int veiculoId, CancellationToken c) =>
+            await _context.Veiculos.AnyAsync(v => v.Placa == placaNormalizada && v.Id != veiculoId, c);
+
     }
 }
