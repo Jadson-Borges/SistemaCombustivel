@@ -37,6 +37,8 @@ namespace SistemaCombustivel.Infrastructure.Repositories
 
         public async Task<bool> ExistePlacaEmOutroVeiculoAsync(string placaNormalizada, int veiculoId, CancellationToken c) =>
             await _context.Veiculos.AnyAsync(v => v.Placa == placaNormalizada && v.Id != veiculoId, c);
+        public void RemoverVinculo(UsuarioVeiculo vinculo) =>
+            _context.UsuariosVeiculos.Remove(vinculo);
 
     }
 }

@@ -75,6 +75,22 @@ namespace SistemaCombustivel.Domain.Entities
         public bool PodeSerGerenciadoPor(int usuarioId, bool ehAdministrador) =>
             ehAdministrador || UsuarioEstaVinculado(usuarioId);
 
+        public UsuarioVeiculo? ObterVinculo(int usuarioId) =>
+            _usuarios.FirstOrDefault(uv => uv.Usuario.Id == usuarioId);
+        public bool TemUsuarioAtivoVinculado() =>
+            _usuarios.Any(uv => uv.Usuario.Ativo);
+
+        // O veículo nunca fica sem usuário vinculado.
+        public void RemoverUsuario(int usuarioId)
+        {
+            var vinculo = ObterVinculo(usuarioId)
+                ?? throw new InvalidOperationException("O usuário não está vinculado a este veículo.");
+
+            if (_usuarios.Count <= 1)
+                throw new InvalidOperationException("O veículo precisa manter pelo menos um usuário vinculado.");
+
+            _usuarios.Remove(vinculo);
+        }
         public void AdicionarUsuario(Usuario usuario)
         {
             var vinculo = new UsuarioVeiculo(usuario, this);
