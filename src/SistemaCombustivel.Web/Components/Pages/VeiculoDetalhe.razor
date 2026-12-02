@@ -5,10 +5,16 @@
 @using SistemaCombustivel.Application.Veiculos.Commands.AlterarSituacaoVeiculo
 @using SistemaCombustivel.Application.Veiculos.Commands.EditarVeiculo
 @using SistemaCombustivel.Application.Veiculos.Queries.ObterVeiculo
+@using SistemaCombustivel.Application.Veiculos.Commands.DesvincularUsuario
+@using SistemaCombustivel.Application.Veiculos.Commands.VincularUsuario
+@using SistemaCombustivel.Application.Veiculos.Queries.ListarVinculosVeiculo
 @attribute [Authorize]
 @inject ObterVeiculoQueryHandler ObterVeiculo
 @inject EditarVeiculoCommandHandler EditarVeiculo
 @inject AlterarSituacaoVeiculoCommandHandler AlterarSituacaoVeiculo
+@inject ListarVinculosVeiculoQueryHandler ListarVinculos
+@inject VincularUsuarioCommandHandler VincularUsuario
+@inject DesvincularUsuarioCommandHandler DesvincularUsuario
 @inject IAuthorizationService AuthorizationService
 
 <PageTitle>Gerenciar veículo | Rota+</PageTitle>
@@ -104,6 +110,89 @@ else
             </EditForm>
         </section>
     </div>
+
+    @if (vinculos is not null)
+    {
+        <section class="card module-card" style="margin-top:20px">
+            <div class="module-title-row">
+                <h2>Usuários vinculados</h2>
+                <span class="status-pill">@vinculos.Vinculos.Count vínculo(s)</span>
+            </div>
+
+            @if (vinculos.SemUsuarioAtivoVinculado)
+            {
+                <div class="alert alert-warning" role="alert">
+                    Todos os usuários vinculados a este veículo estão inativos. Vincule um usuário ativo (ou reative um dos usuários vinculados) para que o veículo possa ser usado.
+                </div>
+            }
+
+            @if (vinculos.UsuariosDisponiveis.Count > 0)
+            {
+                <EditForm Model="@formVinculo" OnValidSubmit="Vincular" FormName="vincularUsuario" Enhance>
+                    <DataAnnotationsValidator />
+
+                    <div class="form-field">
+                        <label for="usuarioVinculo">Usuário ativo</label>
+                        <InputSelect id="usuarioVinculo" class="form-control" @bind-Value="formVinculo!.UsuarioId">
+                            <option value="0">Selecione um usuário</option>
+                            @foreach (var u in vinculos.UsuariosDisponiveis)
+                            {
+                                <option value="@u.Id">@u.NomeUsuario — @u.Email</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => formVinculo!.UsuarioId)" class="text-danger small" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-primary-custom" style="margin-top:14px">
+                        Criar vínculo <span>→</span>
+                    </button>
+                </EditForm>
+            }
+            else
+            {
+                <p class="report-explainer">Não há usuários ativos disponíveis para vincular.</p>
+            }
+
+            <div class="table-responsive table-wrap" style="margin-top:20px">
+                <table class="table table-hover align-middle data-table">
+                    <thead>
+                        <tr><th>Usuário</th><th>Data do vínculo</th><th class="text-end">Ação</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in vinculos.Vinculos)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@v.NomeUsuario</strong>
+                                    <small>@v.Email</small>
+                                    @if (!v.Ativo)
+                                    {
+                                        <span class="status-pill">Inativo</span>
+                                    }
+                                </td>
+                                <td>@v.DataVinculo.ToLocalTime().ToString("dd/MM/yyyy", PtBr)</td>
+                                <td class="text-end">
+                                    @if (solicitante.EhAdministrador)
+                                    {
+                                        <EditForm Model="@v" FormName="@($"desvincular-{v.UsuarioId}")" OnValidSubmit="() => Desvincular(v.UsuarioId)" Enhance>
+                                            <button type="submit" class="btn btn-sm table-action danger">Desvincular</button>
+                                        </EditForm>
+                                    }
+                                    else
+                                    {
+                                        <small class="text-muted">Somente administradores</small>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="report-explainer">
+                Cada veículo precisa permanecer associado a pelo menos um usuário. Para trocar o responsável, vincule o novo usuário e depois desvincule o antigo. Desativar um usuário não apaga seus vínculos nem o histórico.
+            </p>
+        </section>
+    }
 }
 
 @code {
@@ -118,6 +207,11 @@ else
 
     private static readonly CultureInfo PtBr = new("pt-BR");
 
+    [SupplyParameterFromForm(FormName = "vincularUsuario")]
+    private NovoVinculo? formVinculo { get; set; }
+
+    private VinculosVeiculoDto? vinculos;
+
     private Solicitante solicitante = null!;
     private VeiculoDetalheDto? veiculo;
     private string? mensagemErro;
@@ -127,6 +221,8 @@ else
     {
         solicitante = await ObterSolicitanteAsync();
         await CarregarAsync();
+        await CarregarVinculosAsync();
+        formVinculo ??= new NovoVinculo();
 
         // Se o formulário não foi enviado (ou foi o outro formulário), preenche com os dados atuais.
         if (veiculo is not null)
@@ -186,6 +282,56 @@ else
             mensagemErro = resultado.Erro;
 
         await CarregarAsync();
+    }
+
+    private async Task CarregarVinculosAsync()
+    {
+        var resultado = await ListarVinculos.Handle(
+            new ListarVinculosVeiculoQuery(Id, solicitante), CancellationToken.None);
+        vinculos = resultado.Sucesso ? resultado.Valor : null;
+    }
+
+    private async Task Vincular()
+    {
+        mensagemErro = null;
+        mensagemSucesso = null;
+
+        var resultado = await VincularUsuario.Handle(
+            new VincularUsuarioCommand(Id, formVinculo!.UsuarioId, solicitante), CancellationToken.None);
+
+        if (resultado.Sucesso)
+        {
+            mensagemSucesso = "Usuário vinculado ao veículo.";
+            formVinculo = new NovoVinculo();
+        }
+        else
+        {
+            mensagemErro = resultado.Erro;
+        }
+
+        await CarregarVinculosAsync();   // recarrega: o OnInitializedAsync rodou antes da ação
+    }
+
+    private async Task Desvincular(int usuarioId)
+    {
+        mensagemErro = null;
+        mensagemSucesso = null;
+
+        var resultado = await DesvincularUsuario.Handle(
+            new DesvincularUsuarioCommand(Id, usuarioId, solicitante), CancellationToken.None);
+
+        if (resultado.Sucesso)
+            mensagemSucesso = "Usuário desvinculado do veículo.";
+        else
+            mensagemErro = resultado.Erro;
+
+        await CarregarVinculosAsync();
+    }
+
+    public class NovoVinculo
+    {
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione um usuário")]
+        public int UsuarioId { get; set; }
     }
 
     public class DadosVeiculo
