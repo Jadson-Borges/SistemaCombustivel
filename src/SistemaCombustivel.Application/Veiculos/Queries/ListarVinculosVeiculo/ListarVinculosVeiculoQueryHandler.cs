@@ -22,14 +22,19 @@ public class ListarVinculosVeiculoQueryHandler(
                 uv.Usuario.Id, uv.Usuario.NomeUsuario, uv.Usuario.Email, uv.Usuario.Ativo, uv.DataVinculo))
             .ToList();
 
-        // Só usuários ativos que ainda não estão vinculados podem ser escolhidos.
-        var jaVinculados = vinculos.Select(v => v.UsuarioId).ToHashSet();
-        var usuarios = await usuarioRepository.ListarAsync(c);
-        var disponiveis = usuarios
-            .Where(u => u.Ativo && !jaVinculados.Contains(u.Id))
-            .OrderBy(u => u.NomeUsuario)
-            .Select(u => new UsuarioOpcaoDto(u.Id, u.NomeUsuario, u.Email))
-            .ToList();
+        // Só o administrador vincula, então só ele recebe a lista de usuários que podem ser escolhidos
+        // (ativos e ainda não vinculados).
+        var disponiveis = new List<UsuarioOpcaoDto>();
+        if (query.Solicitante.EhAdministrador)
+        {
+            var jaVinculados = vinculos.Select(v => v.UsuarioId).ToHashSet();
+            var usuarios = await usuarioRepository.ListarAsync(c);
+            disponiveis = usuarios
+                .Where(u => u.Ativo && !jaVinculados.Contains(u.Id))
+                .OrderBy(u => u.NomeUsuario)
+                .Select(u => new UsuarioOpcaoDto(u.Id, u.NomeUsuario, u.Email))
+                .ToList();
+        }
 
         return Resultado<VinculosVeiculoDto>.Ok(
             new VinculosVeiculoDto(vinculos, disponiveis, !veiculo.TemUsuarioAtivoVinculado()));

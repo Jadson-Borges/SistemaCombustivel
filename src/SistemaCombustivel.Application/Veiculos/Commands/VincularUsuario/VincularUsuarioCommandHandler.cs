@@ -13,14 +13,13 @@ public class VincularUsuarioCommandHandler(
         if (veiculo is null ||
             !veiculo.PodeSerGerenciadoPor(command.Solicitante.UsuarioId, command.Solicitante.EhAdministrador))
             return Resultado.Falha("Veículo não encontrado.");
-
+        if (!command.Solicitante.EhAdministrador)
+            return Resultado.Falha("Somente administradores podem vincular usuários. Solicite a um administrador.");
         var usuario = await usuarioRepository.ObterPorIdAsync(command.UsuarioIdAVincular, c);
         if (usuario is null || !usuario.Ativo)
             return Resultado.Falha("Só é possível vincular usuários ativos.");
-
         if (veiculo.UsuarioEstaVinculado(usuario.Id))
             return Resultado.Falha("O usuário já está vinculado a este veículo.");
-
         veiculo.AdicionarUsuario(usuario);
         await veiculoRepository.SalvarAlteracoesAsync(c);
 

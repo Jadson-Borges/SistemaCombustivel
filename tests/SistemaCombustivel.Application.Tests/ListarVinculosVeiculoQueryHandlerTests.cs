@@ -24,14 +24,27 @@ public class ListarVinculosVeiculoQueryHandlerTests
         _veiculos.Veiculos.Add(VeiculoDeTeste.Criar(10, "AAA1111", maria));
 
         var resultado = await CriarHandler().Handle(
-            new ListarVinculosVeiculoQuery(10, new Solicitante(1, false)), CancellationToken.None);
+            new ListarVinculosVeiculoQuery(10, new Solicitante(9, true)), CancellationToken.None);
 
         Assert.True(resultado.Sucesso);
         Assert.Equal(new[] { 1 }, resultado.Valor!.Vinculos.Select(v => v.UsuarioId));
         Assert.Equal(new[] { 2 }, resultado.Valor.UsuariosDisponiveis.Select(u => u.Id));
         Assert.False(resultado.Valor.SemUsuarioAtivoVinculado);
     }
+    [Fact]
+    public async Task Handle_UsuarioComum_NaoRecebeListaDeUsuariosDisponiveis()
+    {
+        var maria = UsuarioDeTeste.Criar(1, "Maria");
+        _usuarios.Usuarios.AddRange(new[] { maria, UsuarioDeTeste.Criar(2, "Joao") });
+        _veiculos.Veiculos.Add(VeiculoDeTeste.Criar(10, "AAA1111", maria));
 
+        var resultado = await CriarHandler().Handle(
+            new ListarVinculosVeiculoQuery(10, new Solicitante(1, false)), CancellationToken.None);
+
+        Assert.True(resultado.Sucesso);
+        Assert.Single(resultado.Valor!.Vinculos);
+        Assert.Empty(resultado.Valor.UsuariosDisponiveis);
+    }
     [Fact]
     public async Task Handle_TodosVinculadosInativos_SinalizaAviso()
     {

@@ -23,9 +23,9 @@ public class VincularUsuarioCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_UsuarioVinculadoVinculaUsuarioAtivo_Sucesso()
+    public async Task Handle_AdministradorVinculaUsuarioAtivo_Sucesso()
     {
-        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 2, Maria), CancellationToken.None);
+        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 2, Admin), CancellationToken.None);
 
         Assert.True(resultado.Sucesso);
         Assert.NotNull(_veiculos.Veiculos[0].ObterVinculo(2));
@@ -33,17 +33,20 @@ public class VincularUsuarioCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_AdministradorNaoVinculado_Vincula()
+    public async Task Handle_UsuarioComumVinculado_RecusaPedindoUmAdministrador()
     {
-        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 2, Admin), CancellationToken.None);
+        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 2, Maria), CancellationToken.None);
 
-        Assert.True(resultado.Sucesso);
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("administradores", resultado.Erro);
+        Assert.Null(_veiculos.Veiculos[0].ObterVinculo(2));
+        Assert.Equal(0, _veiculos.Salvamentos);
     }
 
     [Fact]
     public async Task Handle_UsuarioInativo_Recusa()
     {
-        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 3, Maria), CancellationToken.None);
+        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 3, Admin), CancellationToken.None);
 
         Assert.False(resultado.Sucesso);
         Assert.Null(_veiculos.Veiculos[0].ObterVinculo(3));
@@ -52,7 +55,7 @@ public class VincularUsuarioCommandHandlerTests
     [Fact]
     public async Task Handle_UsuarioJaVinculado_Falha()
     {
-        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 1, Maria), CancellationToken.None);
+        var resultado = await CriarHandler().Handle(new VincularUsuarioCommand(10, 1, Admin), CancellationToken.None);
 
         Assert.False(resultado.Sucesso);
         Assert.Single(_veiculos.Veiculos[0].Usuarios);

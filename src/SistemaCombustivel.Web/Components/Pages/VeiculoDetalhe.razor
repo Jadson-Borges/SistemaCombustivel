@@ -126,7 +126,13 @@ else
                 </div>
             }
 
-            @if (vinculos.UsuariosDisponiveis.Count > 0)
+            @if (!solicitante.EhAdministrador)
+            {
+                <p class="report-explainer">
+                    Somente administradores podem vincular ou desvincular usuários. Para solicitar uma alteração, fale com um administrador.
+                </p>
+            }
+            else if (vinculos.UsuariosDisponiveis.Count > 0)
             {
                 <EditForm Model="@formVinculo" OnValidSubmit="Vincular" FormName="vincularUsuario" Enhance>
                     <DataAnnotationsValidator />
