@@ -11,4 +11,5 @@ public interface IVeiculoRepository
     Task SalvarAlteracoesAsync(CancellationToken c);
     Task<Veiculo?> ObterPorIdComUsuariosAsync(int id, CancellationToken c);
     Task<bool> ExistePlacaEmOutroVeiculoAsync(string placaNormalizada, int veiculoId, CancellationToken c);
+    void RemoverVinculo(UsuarioVeiculo vinculo);
 }
