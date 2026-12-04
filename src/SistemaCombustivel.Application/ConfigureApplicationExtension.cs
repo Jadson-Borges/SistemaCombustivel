@@ -12,6 +12,9 @@ using SistemaCombustivel.Application.Veiculos.Queries.ListarVeiculos;
 using SistemaCombustivel.Application.Veiculos.Commands.AlterarSituacaoVeiculo;
 using SistemaCombustivel.Application.Veiculos.Commands.EditarVeiculo;
 using SistemaCombustivel.Application.Veiculos.Queries.ObterVeiculo;
+using SistemaCombustivel.Application.Veiculos.Commands.DesvincularUsuario;
+using SistemaCombustivel.Application.Veiculos.Commands.VincularUsuario;
+using SistemaCombustivel.Application.Veiculos.Queries.ListarVinculosVeiculo;
 
 namespace SistemaCombustivel.Application
 {
@@ -34,6 +37,9 @@ namespace SistemaCombustivel.Application
                 serviceCollection.AddTransient<ObterVeiculoQueryHandler>();
                 serviceCollection.AddTransient<EditarVeiculoCommandHandler>();
                 serviceCollection.AddTransient<AlterarSituacaoVeiculoCommandHandler>();
+                serviceCollection.AddTransient<ListarVinculosVeiculoQueryHandler>();
+                serviceCollection.AddTransient<VincularUsuarioCommandHandler>();
+                serviceCollection.AddTransient<DesvincularUsuarioCommandHandler>();
 
                 return serviceCollection;
             }

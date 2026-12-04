@@ -74,6 +74,25 @@ namespace SistemaCombustivel.Domain.Entities
         // Todos podem USAR o veículo; só vinculados e administradores GERENCIAM o cadastro dele.
         public bool PodeSerGerenciadoPor(int usuarioId, bool ehAdministrador) =>
             ehAdministrador || UsuarioEstaVinculado(usuarioId);
+        // Exige os vínculos carregados com o Usuario (Include/ThenInclude no repositório).
+        public UsuarioVeiculo? ObterVinculo(int usuarioId) =>
+            _usuarios.FirstOrDefault(uv => uv.Usuario.Id == usuarioId);
+
+        // Será usado também na aula de Rotas: veículo sem usuário ativo vinculado não pode ser usado.
+        public bool TemUsuarioAtivoVinculado() =>
+            _usuarios.Any(uv => uv.Usuario.Ativo);
+
+        // O veículo nunca fica sem usuário vinculado.
+        public void RemoverUsuario(int usuarioId)
+        {
+            var vinculo = ObterVinculo(usuarioId)
+                ?? throw new InvalidOperationException("O usuário não está vinculado a este veículo.");
+
+            if (_usuarios.Count <= 1)
+                throw new InvalidOperationException("O veículo precisa manter pelo menos um usuário vinculado.");
+
+            _usuarios.Remove(vinculo);
+        }
 
         public void AdicionarUsuario(Usuario usuario)
         {

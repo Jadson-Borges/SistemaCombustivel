@@ -57,4 +57,42 @@ public class VeiculoTests
 
         Assert.Throws<ArgumentException>(() => veiculo.AtualizarDados("Carro", "Fiat", "Uno", "123"));
     }
+    private static Usuario CriarUsuario(int id, string nome, bool ativo = true)
+    {
+        var usuario = new Usuario(nome, $"{nome.ToLower()}@teste.com", TipoUsuario.Comum);
+        typeof(Usuario).GetProperty(nameof(Usuario.Id))!.SetValue(usuario, id);
+        if (!ativo) usuario.Desativar();
+        return usuario;
+    }
+
+    [Fact]
+    public void RemoverUsuario_UnicoVinculo_LancaExcecao()
+    {
+        var veiculo = new Veiculo("Carro", "Fiat", "Uno", "AAA1111", 0m);
+        veiculo.AdicionarUsuario(CriarUsuario(1, "Maria"));
+
+        Assert.Throws<InvalidOperationException>(() => veiculo.RemoverUsuario(1));
+    }
+
+    [Fact]
+    public void RemoverUsuario_ComOutroVinculo_Remove()
+    {
+        var veiculo = new Veiculo("Carro", "Fiat", "Uno", "AAA1111", 0m);
+        veiculo.AdicionarUsuario(CriarUsuario(1, "Maria"));
+        veiculo.AdicionarUsuario(CriarUsuario(2, "Joao"));
+
+        veiculo.RemoverUsuario(1);
+
+        Assert.Null(veiculo.ObterVinculo(1));
+        Assert.NotNull(veiculo.ObterVinculo(2));
+    }
+
+    [Fact]
+    public void TemUsuarioAtivoVinculado_TodosInativos_RetornaFalso()
+    {
+        var veiculo = new Veiculo("Carro", "Fiat", "Uno", "AAA1111", 0m);
+        veiculo.AdicionarUsuario(CriarUsuario(1, "Maria", ativo: false));
+
+        Assert.False(veiculo.TemUsuarioAtivoVinculado());
+    }
 }

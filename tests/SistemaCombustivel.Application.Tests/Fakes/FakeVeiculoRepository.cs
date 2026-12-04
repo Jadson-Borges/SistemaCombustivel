@@ -38,4 +38,7 @@ public class FakeVeiculoRepository : IVeiculoRepository
             Veiculos.Any(v =>
                 v.Placa == placaNormalizada &&
                 v.Id != veiculoId));
+    public List<UsuarioVeiculo> VinculosRemovidos { get; } = new();
+
+    public void RemoverVinculo(UsuarioVeiculo vinculo) => VinculosRemovidos.Add(vinculo);
 }
