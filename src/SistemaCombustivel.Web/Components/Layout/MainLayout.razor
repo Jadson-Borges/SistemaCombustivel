@@ -1,8 +1,9 @@
 ﻿@using SistemaCombustivel.Application.Common
 @inherits LayoutComponentBase
 
+@using Microsoft.Extensions.DependencyInjection
 @using SistemaCombustivel.Application.Notificacoes.Queries.ContarNotificacoesNaoLidas
-@inject ContarNotificacoesNaoLidasQueryHandler ContarNaoLidas
+@inject IServiceScopeFactory ScopeFactory
 
 <AuthorizeView>
     <Authorized>
@@ -112,7 +113,14 @@
 
         // Visitante anônimo não tem usuário: nesse caso não há o que contar.
         if (claim is not null && int.TryParse(claim.Value, out var usuarioId))
-            naoLidas = await ContarNaoLidas.Handle(
+        {
+            // Escopo próprio = AppDbContext próprio. Assim a contagem do layout
+            // não concorre com as consultas da página, que usam o contexto da requisição.
+            using var escopo = ScopeFactory.CreateScope();
+            var contarNaoLidas = escopo.ServiceProvider.GetRequiredService<ContarNotificacoesNaoLidasQueryHandler>();
+
+            naoLidas = await contarNaoLidas.Handle(
                 new ContarNotificacoesNaoLidasQuery(usuarioId), CancellationToken.None);
+        }
     }
 }
