@@ -1,0 +1,3 @@
+﻿namespace SistemaCombustivel.Application.Notificacoes.Queries.ListarMinhasNotificacoes;
+
+public record ListarMinhasNotificacoesQuery(int UsuarioId);

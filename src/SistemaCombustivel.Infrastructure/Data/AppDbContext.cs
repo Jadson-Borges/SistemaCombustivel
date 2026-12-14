@@ -17,6 +17,7 @@ namespace SistemaCombustivel.Infrastructure.Data
         public DbSet<UsuarioVeiculo> UsuariosVeiculos => Set<UsuarioVeiculo>();
         public DbSet<Rota> Rotas => Set<Rota>();
         public DbSet<DespesaMensal> DespesasMensais => Set<DespesaMensal>();
+        public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

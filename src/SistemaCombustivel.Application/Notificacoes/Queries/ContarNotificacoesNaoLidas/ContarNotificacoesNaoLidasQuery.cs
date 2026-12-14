@@ -1,0 +1,3 @@
+﻿namespace SistemaCombustivel.Application.Notificacoes.Queries.ContarNotificacoesNaoLidas;
+
+public record ContarNotificacoesNaoLidasQuery(int UsuarioId);
