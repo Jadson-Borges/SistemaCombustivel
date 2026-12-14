@@ -18,6 +18,7 @@ namespace SistemaCombustivel.Infrastructure
                 ServiceCollection.AddScoped<IUnitOfWork, UnitOfWork>();
                 ServiceCollection.AddScoped<IUserRepository, UserRepository>();
                 ServiceCollection.AddScoped<IVeiculoRepository, VeiculoRepository>();
+                ServiceCollection.AddScoped<INotificacaoRepository, NotificacaoRepository>();
 
                 return ServiceCollection;
             }

@@ -15,6 +15,9 @@ using SistemaCombustivel.Application.Veiculos.Queries.ObterVeiculo;
 using SistemaCombustivel.Application.Veiculos.Commands.DesvincularUsuario;
 using SistemaCombustivel.Application.Veiculos.Commands.VincularUsuario;
 using SistemaCombustivel.Application.Veiculos.Queries.ListarVinculosVeiculo;
+using SistemaCombustivel.Application.Notificacoes.Commands.MarcarNotificacaoComoLida;
+using SistemaCombustivel.Application.Notificacoes.Queries.ContarNotificacoesNaoLidas;
+using SistemaCombustivel.Application.Notificacoes.Queries.ListarMinhasNotificacoes;
 
 namespace SistemaCombustivel.Application
 {
@@ -40,6 +43,9 @@ namespace SistemaCombustivel.Application
                 serviceCollection.AddTransient<ListarVinculosVeiculoQueryHandler>();
                 serviceCollection.AddTransient<VincularUsuarioCommandHandler>();
                 serviceCollection.AddTransient<DesvincularUsuarioCommandHandler>();
+                serviceCollection.AddTransient<ListarMinhasNotificacoesQueryHandler>();
+                serviceCollection.AddTransient<ContarNotificacoesNaoLidasQueryHandler>();
+                serviceCollection.AddTransient<MarcarNotificacaoComoLidaCommandHandler>();
 
                 return serviceCollection;
             }

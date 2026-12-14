@@ -57,3 +57,17 @@ h1:focus {
         right: 0.75rem;
         top: 0.5rem;
     }
+
+/* Contador de notificações não lidas no menu */
+.nav-badge {
+    margin-left: auto;
+    min-width: 22px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e8590c;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+}

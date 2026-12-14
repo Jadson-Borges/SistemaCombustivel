@@ -1,6 +1,10 @@
 ﻿@using SistemaCombustivel.Application.Common
 @inherits LayoutComponentBase
 
+@using Microsoft.Extensions.DependencyInjection
+@using SistemaCombustivel.Application.Notificacoes.Queries.ContarNotificacoesNaoLidas
+@inject IServiceScopeFactory ScopeFactory
+
 <AuthorizeView>
     <Authorized>
         @{
@@ -28,6 +32,13 @@
                     </NavLink>
                     <NavLink class="main-nav-link" href="veiculos" title="Veículos">
                         <i class="bi bi-car-front-fill nav-symbol" aria-hidden="true"></i><span>Veículos</span>
+                    </NavLink>
+                    <NavLink class="main-nav-link" href="notificacoes" title="Notificações">
+                        <i class="bi bi-bell-fill nav-symbol" aria-hidden="true"></i><span>Notificações</span>
+                        @if (naoLidas > 0)
+                        {
+                            <span class="nav-badge" aria-label="@naoLidas não lidas">@(naoLidas > 99 ? "99+" : naoLidas.ToString())</span>
+                        }
                     </NavLink>
                     <AuthorizeView Policy="@Autorizacao.PoliticaAdministrador" Context="admin">
                         <div class="sidebar-nav-divider"></div>
@@ -88,3 +99,28 @@
         <main class="app-main">@Body</main>
     </NotAuthorized>
 </AuthorizeView>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? EstadoAutenticacao { get; set; }
+
+    private int naoLidas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var estado = await EstadoAutenticacao!;
+        var claim = estado.User.FindFirst(Autorizacao.ClaimUsuarioId);
+
+        // Visitante anônimo não tem usuário: nesse caso não há o que contar.
+        if (claim is not null && int.TryParse(claim.Value, out var usuarioId))
+        {
+            // Escopo próprio = AppDbContext próprio. Assim a contagem do layout
+            // não concorre com as consultas da página, que usam o contexto da requisição.
+            using var escopo = ScopeFactory.CreateScope();
+            var contarNaoLidas = escopo.ServiceProvider.GetRequiredService<ContarNotificacoesNaoLidasQueryHandler>();
+
+            naoLidas = await contarNaoLidas.Handle(
+                new ContarNotificacoesNaoLidasQuery(usuarioId), CancellationToken.None);
+        }
+    }
+}
