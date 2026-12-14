@@ -1,0 +1,92 @@
+﻿@page "/notificacoes"
+@using System.Globalization
+@using SistemaCombustivel.Application.Common
+@using SistemaCombustivel.Application.Notificacoes.Commands.MarcarNotificacaoComoLida
+@using SistemaCombustivel.Application.Notificacoes.Queries.ListarMinhasNotificacoes
+@attribute [Authorize]
+@inject ListarMinhasNotificacoesQueryHandler ListarNotificacoes
+@inject MarcarNotificacaoComoLidaCommandHandler MarcarLida
+@inject NavigationManager Navigation
+
+<PageTitle>Notificações | Rota+</PageTitle>
+
+<section class="page-heading animate-enter">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> ATUALIZAÇÕES</span>
+        <h1>Minhas <span>notificações</span>.</h1>
+        <p>Acompanhe os avisos do sistema sobre as suas solicitações e lançamentos.</p>
+    </div>
+</section>
+
+@if (mensagemErro is not null)
+{
+    <div class="alert alert-danger" role="alert">@mensagemErro</div>
+}
+
+<section class="card module-card">
+    @foreach (var n in notificacoes)
+    {
+        <article class="notification-row @(n.Lida ? "is-read" : "is-unread")">
+            <div class="notification-copy">
+                <div>
+                    <strong>@n.Titulo</strong>
+                    <span class="status-pill">@(n.Lida ? "Lida" : "Nova")</span>
+                </div>
+                <p>@n.Mensagem</p>
+                <small>@n.DataCriacao.ToLocalTime().ToString("dd/MM/yyyy HH:mm", PtBr)</small>
+            </div>
+
+            @if (!n.Lida)
+            {
+                <EditForm Model="@n" FormName="@($"marcar-lida-{n.Id}")" OnValidSubmit="() => MarcarComoLida(n.Id)" Enhance>
+                    <button type="submit" class="btn btn-sm table-action">Marcar como lida</button>
+                </EditForm>
+            }
+        </article>
+    }
+
+    @if (notificacoes.Count == 0)
+    {
+        <p class="report-explainer">Você não tem notificações.</p>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? EstadoAutenticacao { get; set; }
+
+    private static readonly CultureInfo PtBr = new("pt-BR");
+
+    private IReadOnlyList<NotificacaoDto> notificacoes = [];
+    private int usuarioLogadoId;
+    private string? mensagemErro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // O id do dono vem do cookie (servidor), nunca de um campo da tela.
+        var estado = await EstadoAutenticacao!;
+        usuarioLogadoId = int.Parse(estado.User.FindFirst(Autorizacao.ClaimUsuarioId)!.Value);
+
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync() =>
+        notificacoes = await ListarNotificacoes.Handle(
+            new ListarMinhasNotificacoesQuery(usuarioLogadoId), CancellationToken.None);
+
+    private async Task MarcarComoLida(int notificacaoId)
+    {
+        var resultado = await MarcarLida.Handle(
+            new MarcarNotificacaoComoLidaCommand(notificacaoId, usuarioLogadoId), CancellationToken.None);
+
+        if (!resultado.Sucesso)
+        {
+            mensagemErro = resultado.Erro;
+            await CarregarAsync();
+            return;
+        }
+
+        // Post-Redirect-Get: recarrega a página por GET. Assim o contador do menu também é recalculado.
+        Navigation.NavigateTo("notificacoes");
+    }
+}

@@ -1,6 +1,9 @@
 ﻿@using SistemaCombustivel.Application.Common
 @inherits LayoutComponentBase
 
+@using SistemaCombustivel.Application.Notificacoes.Queries.ContarNotificacoesNaoLidas
+@inject ContarNotificacoesNaoLidasQueryHandler ContarNaoLidas
+
 <AuthorizeView>
     <Authorized>
         @{
@@ -28,6 +31,13 @@
                     </NavLink>
                     <NavLink class="main-nav-link" href="veiculos" title="Veículos">
                         <i class="bi bi-car-front-fill nav-symbol" aria-hidden="true"></i><span>Veículos</span>
+                    </NavLink>
+                    <NavLink class="main-nav-link" href="notificacoes" title="Notificações">
+                        <i class="bi bi-bell-fill nav-symbol" aria-hidden="true"></i><span>Notificações</span>
+                        @if (naoLidas > 0)
+                        {
+                            <span class="nav-badge" aria-label="@naoLidas não lidas">@(naoLidas > 99 ? "99+" : naoLidas.ToString())</span>
+                        }
                     </NavLink>
                     <AuthorizeView Policy="@Autorizacao.PoliticaAdministrador" Context="admin">
                         <div class="sidebar-nav-divider"></div>
@@ -88,3 +98,21 @@
         <main class="app-main">@Body</main>
     </NotAuthorized>
 </AuthorizeView>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? EstadoAutenticacao { get; set; }
+
+    private int naoLidas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var estado = await EstadoAutenticacao!;
+        var claim = estado.User.FindFirst(Autorizacao.ClaimUsuarioId);
+
+        // Visitante anônimo não tem usuário: nesse caso não há o que contar.
+        if (claim is not null && int.TryParse(claim.Value, out var usuarioId))
+            naoLidas = await ContarNaoLidas.Handle(
+                new ContarNotificacoesNaoLidasQuery(usuarioId), CancellationToken.None);
+    }
+}
